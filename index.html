@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LG OLED Smart Dashboard - Larger Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;500;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #000000;
+            --accent-color: #10b981;
+            --text-primary: #ffffff;
+            --clock-size: 550px; /* تم تكبير الحجم من 400px إلى 550px */
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            font-family: 'Tajawal', sans-serif;
+            overflow: hidden;
+            height: 100vh;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 2s ease;
+        }
+
+        /* ساعة عقاربية مكبرة */
+        .analog-clock {
+            width: var(--clock-size);
+            height: var(--clock-size);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 50%;
+            position: relative;
+            margin-bottom: 40px;
+            background: transparent;
+        }
+
+        .number {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            font-family: 'Playfair Display', serif;
+            font-size: 2.2rem; /* تكبير أرقام الساعة */
+            color: rgba(255, 255, 255, 0.85);
+            padding: 15px;
+        }
+
+        /* توزيع الأرقام */
+        .n1 { transform: rotate(30deg); } .n1 span { transform: rotate(-30deg); display: block; }
+        .n2 { transform: rotate(60deg); } .n2 span { transform: rotate(-60deg); display: block; }
+        .n3 { transform: rotate(90deg); } .n3 span { transform: rotate(-90deg); display: block; }
+        .n4 { transform: rotate(120deg); } .n4 span { transform: rotate(-120deg); display: block; }
+        .n5 { transform: rotate(150deg); } .n5 span { transform: rotate(-150deg); display: block; }
+        .n6 { transform: rotate(180deg); } .n6 span { transform: rotate(-180deg); display: block; }
+        .n7 { transform: rotate(210deg); } .n7 span { transform: rotate(-210deg); display: block; }
+        .n8 { transform: rotate(240deg); } .n8 span { transform: rotate(-240deg); display: block; }
+        .n9 { transform: rotate(270deg); } .n9 span { transform: rotate(-270deg); display: block; }
+        .n10 { transform: rotate(300deg); } .n10 span { transform: rotate(-300deg); display: block; }
+        .n11 { transform: rotate(330deg); } .n11 span { transform: rotate(-330deg); display: block; }
+        .n12 { transform: rotate(0deg); } .n12 span { transform: rotate(0deg); display: block; }
+
+        .tick {
+            position: absolute;
+            width: 2px;
+            height: 12px;
+            background: rgba(255, 255, 255, 0.15);
+            left: 50%;
+            transform-origin: 50% 275px; /* نصف قطر الساعة الجديد */
+        }
+
+        .hand {
+            position: absolute;
+            bottom: 50%;
+            left: 50%;
+            transform-origin: bottom;
+            border-radius: 20px;
+            transform: translateX(-50%);
+        }
+
+        .hour-hand { width: 10px; height: 140px; background: #ffffff; z-index: 3; }
+        .min-hand { width: 7px; height: 210px; background: #cccccc; z-index: 2; }
+        .sec-hand { width: 3px; height: 240px; background: var(--accent-color); z-index: 4; }
+
+        .center-dot {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 16px;
+            height: 16px;
+            background: var(--accent-color);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 5;
+        }
+
+        /* ساعة رقمية مكبرة */
+        .digital-time-container {
+            display: flex;
+            align-items: baseline;
+            justify-content: center;
+            gap: 20px;
+        }
+
+        .digital-time {
+            font-size: 13rem; /* تكبير الوقت الرقمي */
+            font-weight: 700;
+            font-family: 'Playfair Display', serif;
+            color: #ffffff;
+            line-height: 1;
+        }
+
+        .am-pm {
+            font-size: 3.5rem;
+            color: var(--accent-color);
+            font-weight: 500;
+        }
+
+        .view-container {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            animation: fadeIn 0.8s ease-in-out;
+            text-align: center;
+            width: 100%;
+        }
+
+        .active-view { display: flex; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .date-label { font-size: 2.8rem; font-weight: 300; margin-top: 15px; }
+        .hijri-label { color: var(--accent-color); font-size: 2rem; margin-top: 8px; }
+
+        .remote-hint {
+            position: absolute;
+            bottom: 30px;
+            color: rgba(255, 255, 255, 0.1);
+            font-size: 1rem;
+            transition: opacity 1s;
+        }
+
+        .power-save {
+            opacity: 0.2;
+        }
+        .power-save .sec-hand {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- واجهة 1: الساعة العقاربية -->
+    <div id="view0" class="view-container active-view">
+        <div class="analog-clock">
+            <div id="ticksContainer"></div>
+            <div class="number n12"><span>12</span></div>
+            <div class="number n1"><span>1</span></div>
+            <div class="number n2"><span>2</span></div>
+            <div class="number n3"><span>3</span></div>
+            <div class="number n4"><span>4</span></div>
+            <div class="number n5"><span>5</span></div>
+            <div class="number n6"><span>6</span></div>
+            <div class="number n7"><span>7</span></div>
+            <div class="number n8"><span>8</span></div>
+            <div class="number n9"><span>9</span></div>
+            <div class="number n10"><span>10</span></div>
+            <div class="number n11"><span>11</span></div>
+            
+            <div class="hand hour-hand" id="hourHand"></div>
+            <div class="hand min-hand" id="minHand"></div>
+            <div class="hand sec-hand" id="secHand"></div>
+            <div class="center-dot"></div>
+        </div>
+        <p id="gDate0" class="date-label"></p>
+        <p id="hDate0" class="hijri-label"></p>
+    </div>
+
+    <!-- واجهة 2: الساعة الرقمية -->
+    <div id="view1" class="view-container">
+        <div class="digital-time-container">
+            <div id="digitalTime" class="digital-time">00:00:00</div>
+            <div id="amPm" class="am-pm"></div>
+        </div>
+        <div class="mt-8">
+            <p id="gDate1" class="date-label"></p>
+            <p id="hDate1" class="hijri-label"></p>
+        </div>
+    </div>
+
+    <div id="hint" class="remote-hint">استخدم الأسهم للتبديل • توفير الطاقة مفعل</div>
+
+    <script>
+        let currentView = 0;
+        const totalViews = 2;
+        let lastActivity = Date.now();
+        const IDLE_TIMEOUT = 10 * 60 * 1000;
+
+        // توليد علامات الساعة بناءً على الحجم الجديد
+        const ticksContainer = document.getElementById('ticksContainer');
+        for (let i = 0; i < 60; i++) {
+            const tick = document.createElement('div');
+            tick.className = 'tick';
+            tick.style.transform = `rotate(${i * 6}deg)`;
+            if (i % 5 === 0) {
+                tick.style.height = '20px';
+                tick.style.width = '3px';
+                tick.style.background = 'rgba(255,255,255,0.4)';
+            }
+            ticksContainer.appendChild(tick);
+        }
+
+        function updateClock() {
+            const now = new Date();
+            const ms = now.getMilliseconds();
+            const sec = now.getSeconds();
+            const min = now.getMinutes();
+            let hrs = now.getHours();
+
+            const secSmooth = (sec * 6) + (ms * 0.006);
+            const minSmooth = (min * 6) + (sec * 0.1);
+            const hrsSmooth = (hrs * 30) + (min * 0.5);
+
+            document.getElementById('secHand').style.transform = `translateX(-50%) rotate(${secSmooth}deg)`;
+            document.getElementById('minHand').style.transform = `translateX(-50%) rotate(${minSmooth}deg)`;
+            document.getElementById('hourHand').style.transform = `translateX(-50%) rotate(${hrsSmooth}deg)`;
+
+            const ampm = hrs >= 12 ? 'م' : 'ص';
+            const displayHrs = String(hrs % 12 || 12).padStart(2, '0');
+            const displayMin = String(min).padStart(2, '0');
+            const displaySec = String(sec).padStart(2, '0');
+            document.getElementById('digitalTime').innerText = `${displayHrs}:${displayMin}:${displaySec}`;
+            document.getElementById('amPm').innerText = ampm;
+
+            const gregOptions = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
+            let gStr = new Intl.DateTimeFormat('ar-SA-u-ca-gregory', gregOptions).format(now);
+            if (!gStr.includes('،')) gStr = gStr.replace(gStr.split(' ')[0], gStr.split(' ')[0] + ' ،');
+
+            const hijriOptions = { day: 'numeric', month: 'long', year: 'numeric' };
+            const hStr = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-uma', hijriOptions).format(now);
+
+            document.getElementById(`gDate0`).innerText = gStr;
+            document.getElementById(`hDate0`).innerText = hStr;
+            document.getElementById(`gDate1`).innerText = gStr;
+            document.getElementById(`hDate1`).innerText = hStr;
+
+            if (Date.now() - lastActivity > IDLE_TIMEOUT) {
+                document.body.classList.add('power-save');
+                document.getElementById('hint').style.opacity = '0';
+            } else {
+                document.body.classList.remove('power-save');
+                document.getElementById('hint').style.opacity = '1';
+            }
+            
+            requestAnimationFrame(updateClock);
+        }
+
+        function resetTimer() {
+            lastActivity = Date.now();
+        }
+
+        function toggleView() {
+            resetTimer();
+            document.getElementById(`view${currentView}`).classList.remove('active-view');
+            currentView = (currentView + 1) % totalViews;
+            document.getElementById(`view${currentView}`).classList.add('active-view');
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown'].includes(e.key)) {
+                toggleView();
+            }
+            resetTimer();
+        });
+
+        requestAnimationFrame(updateClock);
+    </script>
+</body>
+</html>
